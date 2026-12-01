@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent / ".env")
 
 BRAVE_URL = "https://api.search.brave.com/res/v1/web/search"
-BOARD_IN_URL = re.compile(r"job-boards\.greenhouse\.io/([a-z0-9-]+)/jobs/\d+", re.IGNORECASE)
+BOARD_IN_URL = re.compile(r"(?:job-boards|boards)\.greenhouse\.io/([a-z0-9-]+)/jobs/\d+", re.IGNORECASE)
 
 # Example : boards = discover_boards("data engineer")
 def discover_boards(role: str, pages: int = 2) -> set[str]:
@@ -37,3 +37,14 @@ def discover_boards(role: str, pages: int = 2) -> set[str]:
         if len(results) < 20:  # last page
             break
     return tokens
+
+
+SEED_PATH = Path(__file__).parent / "seed_companies.txt"
+
+
+def load_seed_tokens(path: Path = SEED_PATH) -> set[str]:
+    """Curated board tokens from seed_companies.txt (one per line, # comments allowed)."""
+    if not path.exists():
+        return set()
+    lines = (line.split("#", 1)[0].strip().lower() for line in path.read_text().splitlines())
+    return {t for t in lines if re.fullmatch(r"[a-z0-9-]+", t)}

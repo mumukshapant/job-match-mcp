@@ -36,6 +36,17 @@ _US_STATES = re.compile(
     r"MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC"
     r")(?![A-Za-z])"
 )
+_US_STATE_NAMES = re.compile(
+    r"\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|"
+    r"georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|"
+    r"massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|"
+    r"new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|"
+    r"oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|"
+    r"texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b",
+    re.IGNORECASE,
+)
+# "Remote, US", "Remote - US", "US", "US - Remote", "Anywhere in the US", "North America"
+_US_BARE = re.compile(r"(?<![A-Za-z])US(?![A-Za-z])|(?i:\bnorth america\b)")
 _US_CITIES = re.compile(
     r"\b("
     r"new york(?: city)?|nyc|san francisco|sf|seattle|sea|chicago|chi|boston|"
@@ -52,7 +63,12 @@ def is_usa_location(name: str) -> bool:
     text = " ".join((name or "").split())
     if not text:
         return False
-    return bool(_US_COUNTRY.search(text) or _US_STATES.search(text) or _US_CITIES.search(text))
+    if re.search(r"\b(canada|mexico|india|uk|united kingdom|ireland)\b", text, re.IGNORECASE):
+        return bool(_US_COUNTRY.search(text) or re.search(r"(?<![A-Za-z])US(?![A-Za-z])", text))  # only if the US is also named
+    return bool(
+        _US_COUNTRY.search(text) or _US_BARE.search(text) or _US_STATES.search(text)
+        or _US_STATE_NAMES.search(text) or _US_CITIES.search(text)
+    )
 
 
 def fetch_job_description(board_token: str, job_id: int) -> dict:

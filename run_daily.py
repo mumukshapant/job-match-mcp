@@ -47,11 +47,19 @@ def main() -> int:
         "fullstack engineer,full stack engineer,data scientist,analytics engineer",
     )
     min_score = int(os.environ.get("DAILY_MIN_SCORE", "40"))
-    max_jobs = int(os.environ.get("DAILY_MAX_JOBS", "5"))
-    posted_within_days = int(os.environ.get("DAILY_POSTED_WITHIN_DAYS", "5"))
+    max_jobs = int(os.environ.get("DAILY_MAX_JOBS", "10"))
+    posted_within_days = int(os.environ.get("DAILY_POSTED_WITHIN_DAYS", "7"))
 
     # 1) Discover companies hiring for these roles; grow the saved watchlist
     companies: dict[str, str] = store.load("companies.json", {})
+    for token in sorted(discovery.load_seed_tokens() - companies.keys()):  # curated list
+        try:
+            name = greenhouse.board_name(token)
+        except Exception:
+            name = None
+        if name:
+            companies[token] = name
+            _log(f"new company (seed): {token} ({name})")
     for role in title_keywords:
         try:
             found = discovery.discover_boards(role)
